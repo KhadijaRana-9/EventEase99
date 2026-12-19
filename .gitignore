@@ -1,0 +1,7 @@
+# Local-only files
+uploads/*
+!uploads/.htaccess
+screenshot-links/
+*.url
+.env
+.vercel
