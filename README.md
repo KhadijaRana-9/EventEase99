@@ -39,7 +39,7 @@ A card ending in **0000** or wallet **03000000000** is declined on purpose.
 
 ## 1b. Put it online (GitHub + Vercel)
 
-The project ships with a `Dockerfile` and `Caddyfile`, so Vercel runs it as a
+The project ships with a `Dockerfile.vercel`, `vercel.json` and `Caddyfile`, so Vercel runs it as a
 container (PHP 8.4 + FrankenPHP + the mongodb extension). Nothing in the code
 needs changing between XAMPP and Vercel.
 
@@ -47,7 +47,7 @@ needs changing between XAMPP and Vercel.
    user, allow network access from anywhere (`0.0.0.0/0`), and copy the
    connection string (`mongodb+srv://...`).
 2. **GitHub:** push this folder to a GitHub repository.
-3. **Vercel:** New Project, then import the repository. Vercel finds the `Dockerfile`.
+3. **Vercel:** New Project, then import the repository. Vercel picks the Container preset from `Dockerfile.vercel` (leave Framework Preset as detected).
 4. In the Vercel project, open Settings, then Environment Variables, and add:
    - `MONGO_URI` = the Atlas connection string (it holds a password, so it lives only here)
    - `MONGO_DB`  = `eventease_platform`

@@ -8,7 +8,7 @@
 
 	# Same protection as the .htaccess files on XAMPP:
 	# code, settings and the seeder are never served directly.
-	@private path /config/* /includes/* /database/* /uploads/* /Dockerfile /Caddyfile /README.md /.git/*
+	@private path /config/* /includes/* /database/* /uploads/* /Dockerfile.vercel /vercel.json /Caddyfile /README.md /.git/*
 	respond @private 404
 
 	php_server
