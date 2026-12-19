@@ -175,7 +175,25 @@ function db_create_index($collection, $keys, $options = [])
 /** Drop the whole database (only used by the "reset sample data" button). */
 function db_drop_database()
 {
-    mongo()->executeCommand(MONGO_DB, new Command(["dropDatabase" => 1]));
+    try {
+        mongo()->executeCommand(MONGO_DB, new Command(["dropDatabase" => 1]));
+        return;
+    } catch (MongoDB\Driver\Exception\Exception $e) {
+        // Online (MongoDB Atlas) a normal "read and write" user may not drop a
+        // whole database, so empty it collection by collection instead.
+    }
+    $cursor = mongo()->executeCommand(MONGO_DB, new Command(["listCollections" => 1, "nameOnly" => true]));
+    foreach ($cursor->toArray() as $info) {
+        $name = $info->name;
+        if (strpos($name, "system.") === 0) {
+            continue;
+        }
+        try {
+            mongo()->executeCommand(MONGO_DB, new Command(["drop" => $name]));
+        } catch (MongoDB\Driver\Exception\Exception $e) {
+            db_delete($name, [], true);
+        }
+    }
 }
 
 /** Current date-time as text, e.g. 2026-12-19 18:30:00 (sorts correctly). */
