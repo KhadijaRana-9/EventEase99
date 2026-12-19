@@ -15,8 +15,9 @@
 // Online hosting (Vercel): set MONGO_URI and MONGO_DB as environment variables.
 // The connection string holds a password, so it is never written in this file.
 // On XAMPP nothing needs setting: the local MongoDB below is used.
-define("MONGO_URI", getenv("MONGO_URI") ?: "mongodb://127.0.0.1:27017");
-define("MONGO_DB", getenv("MONGO_DB") ?: "eventease_platform");   // database name
+// trim() removes spaces, new lines or quotes that slip in when pasting the value.
+define("MONGO_URI", trim((string)getenv("MONGO_URI"), " \t\n\r\0\x0B\"'") ?: "mongodb://127.0.0.1:27017");
+define("MONGO_DB", trim((string)getenv("MONGO_DB"), " \t\n\r\0\x0B\"'") ?: "eventease_platform");   // database name
 
 use MongoDB\Driver\Manager;
 use MongoDB\Driver\Query;
