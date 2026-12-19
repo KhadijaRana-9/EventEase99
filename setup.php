@@ -39,6 +39,8 @@ if ($connected && $userCount > 0 && !$canReset) {
 if ($connected && is_post()) {
     verify_csrf();
     if ($userCount === 0 || $canReset) {
+        ignore_user_abort(true);   // finish loading even if the browser tab is closed
+        set_time_limit(300);
         $summary = seed_database();
         logout_user();
         flash("success", "Sample data created: {$summary['tenants']} tenants, {$summary['events']} events, {$summary['bookings']} bookings. Log in with an account below.");

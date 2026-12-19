@@ -30,6 +30,7 @@ function seed_database()
     mt_srand(2026);
     db_drop_database();
     create_all_indexes();
+    db_buffer_start();   // send inserts in batches (fast on an online database)
 
     // ---------------- Super admin ----------------
     $adminId = db_insert("users", [
@@ -249,6 +250,8 @@ function seed_database()
         }
     }
 
+    db_buffer_flush();   // bookings must be saved before the updates and reads below
+
     // seats left = capacity - confirmed tickets
     foreach ($events as $ev) {
         db_update("events", ["_id" => oid($ev["id"])], ['$set' => ["availableSeats" => $ev["capacity"] - ($sold[$ev["id"]] ?? 0)]]);
@@ -283,6 +286,8 @@ function seed_database()
     notify($customerUsers[0]["id"], null, "welcome", "Welcome to EventEase", "Browse events and book your first ticket.", "events.php");
     db_insert("activity_logs", ["tenantId" => null, "userId" => $adminId, "userName" => "Platform Admin", "role" => "super_admin",
         "action" => "seed", "details" => "Sample data created", "ip" => "", "isSample" => true]);
+
+    db_buffer_flush(true);   // save the rest and stop batching
 
     return [
         "tenants" => count($tenant), "events" => count($events), "bookings" => $bookingCount,

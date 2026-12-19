@@ -102,11 +102,18 @@ function db_count($collection, $filter = [])
  */
 function db_insert($collection, $document)
 {
+    global $DB_BUFFER;
     if (!isset($document["_id"])) {
         $document["_id"] = new ObjectId();
     }
     if (!isset($document["createdAt"])) {
         $document["createdAt"] = now();
+    }
+    // While loading sample data, inserts are collected and sent in batches
+    // (one round trip per collection instead of one per document).
+    if (is_array($DB_BUFFER)) {
+        $DB_BUFFER[$collection][] = $document;
+        return (string)$document["_id"];
     }
     $bulk = new BulkWrite();
     $bulk->insert($document);
@@ -120,6 +127,28 @@ function db_insert($collection, $document)
         throw $e;
     }
     return (string)$document["_id"];
+}
+
+/** Start collecting inserts (used by the sample-data loader). */
+function db_buffer_start()
+{
+    global $DB_BUFFER;
+    $DB_BUFFER = [];
+}
+
+/** Send all collected inserts, one batch per collection. */
+function db_buffer_flush($stop = false)
+{
+    global $DB_BUFFER;
+    $pending = is_array($DB_BUFFER) ? $DB_BUFFER : [];
+    $DB_BUFFER = $stop ? null : [];
+    foreach ($pending as $collection => $docs) {
+        $bulk = new BulkWrite(["ordered" => true]);
+        foreach ($docs as $doc) {
+            $bulk->insert($doc);
+        }
+        mongo()->executeBulkWrite(ns($collection), $bulk);
+    }
 }
 
 /**
