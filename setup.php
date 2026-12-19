@@ -38,15 +38,18 @@ if ($connected && $userCount > 0 && !$canReset) {
 
 if ($connected && is_post()) {
     verify_csrf();
-    if ($userCount === 0 || $canReset) {
+    if ($userCount > 0 && $canReset && post_str("confirm_reset") !== "1") {
+        $message = "Tick the box to confirm the reset.";
+    } elseif ($userCount === 0 || $canReset) {
         ignore_user_abort(true);   // finish loading even if the browser tab is closed
         set_time_limit(300);
         $summary = seed_database();
         logout_user();
         flash("success", "Sample data created: {$summary['tenants']} tenants, {$summary['events']} events, {$summary['bookings']} bookings. Log in with an account below.");
         redirect("login.php");
+    } else {
+        $message = "Only a logged-in super admin can reset existing data.";
     }
-    $message = "Only a logged-in super admin can reset existing data.";
 }
 $page_title = "Setup";
 include __DIR__ . "/includes/header.php";
@@ -86,8 +89,12 @@ include __DIR__ . "/includes/header.php";
             <?php else: ?>
                 <p>The database is ready. <a href="<?= url("index.php") ?>">Open the website</a> or <a href="<?= url("login.php") ?>">log in</a>.</p>
                 <?php if ($canReset): ?>
-                    <form method="post" onsubmit="return confirm('This deletes ALL data and reloads the sample data. Continue?');" style="margin-top:12px">
+                    <form method="post" style="margin-top:12px">
                         <?= csrf_field() ?>
+                        <label style="display:flex;gap:8px;align-items:flex-start;margin-bottom:12px">
+                            <input type="checkbox" name="confirm_reset" value="1" required>
+                            <span>I understand this deletes ALL data and reloads the sample data.</span>
+                        </label>
                         <button class="btn btn-danger">Reset to sample data</button>
                     </form>
                 <?php endif; ?>
