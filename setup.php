@@ -11,6 +11,7 @@ require_once __DIR__ . "/database/seed.php";
 $checks = [];
 $checks["PHP mongodb extension"] = extension_loaded("mongodb");
 $connected = false;
+$dbError = "";
 $userCount = 0;
 if ($checks["PHP mongodb extension"]) {
     try {
@@ -18,9 +19,13 @@ if ($checks["PHP mongodb extension"]) {
         $connected = true;
     } catch (Throwable $e) {
         error_log("[EventEase setup] " . $e->getMessage());
+        // Short reason for the page, with any user:password@ part removed
+        $dbError = preg_replace('#//[^@/\s]+@#', '//***@', $e->getMessage());
+        $dbError = mb_substr($dbError, 0, 240);
     }
 }
-$checks["MongoDB server reachable (" . MONGO_URI . ")"] = $connected;
+// Never print MONGO_URI here: online it contains the database password.
+$checks[getenv("MONGO_URI") ? "MongoDB server reachable (online database)" : "MongoDB server reachable (this computer)"] = $connected;
 
 $message = "";
 $canReset = current_role() === "super_admin";
@@ -63,7 +68,14 @@ include __DIR__ . "/includes/header.php";
             <?php if (!$checks["PHP mongodb extension"]): ?>
                 <div class="alert alert-error">Enable the extension: add <code>extension=mongodb</code> to C:\xampp\php\php.ini and restart Apache.</div>
             <?php elseif (!$connected): ?>
-                <div class="alert alert-error">Start the MongoDB service (Windows Services &rarr; MongoDB Server), then refresh this page.</div>
+                <div class="alert alert-error">
+                    <?php if (getenv("MONGO_URI")): ?>
+                        Cannot reach the online database. Check the MONGO_URI setting (user name and password) and that Network Access in MongoDB Atlas allows 0.0.0.0/0.
+                    <?php else: ?>
+                        Start the MongoDB service (Windows Services &rarr; MongoDB Server), then refresh this page.
+                    <?php endif; ?>
+                    <?php if (!empty($dbError)): ?><br><small><?= e($dbError) ?></small><?php endif; ?>
+                </div>
             <?php elseif ($userCount === 0): ?>
                 <form method="post">
                     <?= csrf_field() ?>
