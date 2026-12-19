@@ -12,6 +12,11 @@
  */
 require_once __DIR__ . "/../includes/functions.php";
 require_role("super_admin");
+// The test below pretends to be tenant A, then tenant B, by changing $_SESSION.
+// Close the session first, so those changes are never saved: the admin stays
+// an admin even if this page is stopped halfway.
+session_write_close();
+set_time_limit(120);
 
 $tenants = db_find("tenants", ["status" => "active"], ["sort" => ["createdAt" => 1], "limit" => 2]);
 if (count($tenants) < 2) {
